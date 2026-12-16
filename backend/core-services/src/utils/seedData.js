@@ -236,12 +236,14 @@ function queryAsync(conn, sql, params = []) {
 
 async function seedIfEmpty() {
   try {
-    const countRows = await queryAsync(pool, 'SELECT COUNT(*) AS count FROM venues');
-    if (countRows[0].count > 0) {
+    const existingVenueRows = await queryAsync(pool, 'SELECT name FROM venues');
+    const existingNames = new Set(existingVenueRows.map((r) => r.name));
+    const missingVenues = VENUES_DATA.filter((v) => !existingNames.has(v.name));
+    if (missingVenues.length === 0) {
       return;
     }
 
-    console.log('No venues found in database. Seeding initial sports categories, vendors, venues, images, and slots...');
+    console.log(`Seeding ${missingVenues.length} missing venue(s), categories, vendors, images, and slots...`);
 
     // 1. Ensure sports categories exist
     for (const name of CATEGORIES) {
@@ -256,10 +258,10 @@ async function seedIfEmpty() {
     // 2. Ensure sample users exist (Admin, 2 Vendors, 1 Player)
     const passwordHash = await bcrypt.hash('Password@123', 10);
     const sampleUsers = [
-      ['Admin', 'User', 'admin@multisport.com', '9000000001', passwordHash, 'ADMIN'],
-      ['Apex', 'Sports', 'vendor1@multisport.com', '9876543210', passwordHash, 'VENDOR'],
-      ['Metro', 'Turf', 'vendor2@multisport.com', '9876543211', passwordHash, 'VENDOR'],
-      ['Manu', 'Player', 'player@multisport.com', '9876543212', passwordHash, 'USER'],
+      ['Admin', 'User', 'admin@multisport.com', '9000000011', passwordHash, 'ADMIN'],
+      ['Apex', 'Sports', 'vendor1@multisport.com', '9000000012', passwordHash, 'VENDOR'],
+      ['Metro', 'Turf', 'vendor2@multisport.com', '9000000013', passwordHash, 'VENDOR'],
+      ['Manu', 'Player', 'player@multisport.com', '9000000014', passwordHash, 'USER'],
     ];
 
     for (const u of sampleUsers) {
@@ -300,8 +302,8 @@ async function seedIfEmpty() {
     const playerId = userMap['player@multisport.com'];
     const today = new Date();
 
-    for (let vIdx = 0; vIdx < VENUES_DATA.length; vIdx++) {
-      const v = VENUES_DATA[vIdx];
+    for (let vIdx = 0; vIdx < missingVenues.length; vIdx++) {
+      const v = missingVenues[vIdx];
       const vendorId = userMap[v.vendorEmail];
       const categoryId = categoryMap[v.category];
       if (!vendorId || !categoryId) continue;
@@ -370,7 +372,7 @@ async function seedIfEmpty() {
       }
     }
 
-    console.log(`Seeded ${VENUES_DATA.length} venues with images, slots, and reviews successfully.`);
+    console.log(`Seeded ${missingVenues.length} venues with images, slots, and reviews successfully.`);
   } catch (err) {
     console.error('Auto-seed error (non-fatal):', err.message);
   }
