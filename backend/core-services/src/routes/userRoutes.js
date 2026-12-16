@@ -16,7 +16,12 @@ router.post('/register', (req, res) => {
     if (!password || !email || !first_name) {
         return res.status(400).send(result.createResult("Missing required fields: first_name, email, and password"));
     }
-    const userRole = role || 'USER'; 
+    const userRole = role || 'USER';
+    const allowed = ['USER', 'VENDOR'];
+    if (process.env.ALLOW_ADMIN_SIGNUP === 'true') allowed.push('ADMIN');
+    if (!allowed.includes(userRole)) {
+        return res.status(403).send(result.createResult("This role cannot be self-registered"));
+    }
 
     bcrypt.hash(password, SaltRounds, (err, hash) => {
         if (err) return res.status(500).send(result.createResult(err.message));

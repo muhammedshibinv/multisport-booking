@@ -16,6 +16,9 @@ app.use(cors());
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
+// Uploaded venue images
+app.use("/uploads", express.static("uploads"));
+
 // Routes
 app.use("/user", userRoutes);
 app.use('/booking', bookingRoutes);

@@ -12,7 +12,7 @@ function Navbar() {
   return (
     <div style={{ padding: 15, background: "#222", color: "white" }}>
       <Link to="/" style={{ margin: 10, color: "white" }}>Sports Venues</Link>
-      <Link to="/bookings" style={{ margin: 10, color: "white" }}>My Bookings</Link>
+      <Link to="/my-bookings" style={{ margin: 10, color: "white" }}>My Bookings</Link>
 
       {!token && <>
         <Link to="/login" style={{ margin: 10, color: "white" }}>Login</Link>

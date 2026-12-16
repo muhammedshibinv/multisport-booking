@@ -64,7 +64,7 @@ function Login() {
 
       <div className="text-center">
         <label> Don't have an account? </label>
-        <Link to="/register"> Click Here</Link>
+        <Link to="/signup"> Click Here</Link>
       </div>
     </div>
   )

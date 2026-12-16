@@ -1,3 +1,4 @@
+import BookingDetails from './src/screens/bookings/BookingDetails';
 
 // import React, { useEffect, useState } from 'react';
 // import { StatusBar } from 'expo-status-bar';
@@ -246,6 +247,7 @@ export default function App() {
         {/* User Screens */}
         <Stack.Screen name="Home" component={Home} />
         <Stack.Screen name="MyBooking" component={MyBooking} />
+        <Stack.Screen name="BookingDetails" component={BookingDetails} />
         <Stack.Screen name="Settings" component={Settings} />
         <Stack.Screen name="VenueDetails" component={VenueDetails} />
         <Stack.Screen name="BookNow" component={BookNow} />
