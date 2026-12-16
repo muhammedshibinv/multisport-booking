@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import venueService from '../../services/venueService';
-import bookingService from '../../services/bookingService'; // Import bookingService
-import Slots from '../../components/Slots'; // Import Slots component
+import bookingService from '../../services/bookingService';
+import Slots from '../../components/Slots';
 import './UserPages.css';
 
 const VenueDetailsPage = () => {
@@ -12,10 +12,11 @@ const VenueDetailsPage = () => {
   const [venue, setVenue] = useState(null);
   const [loading, setLoading] = useState(true);
   const [availableSlots, setAvailableSlots] = useState([]);
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]); // Default to today
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [venueImages, setVenueImages] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   useEffect(() => {
@@ -33,16 +34,20 @@ const VenueDetailsPage = () => {
       const result = await venueService.getVenueById(id);
       if (result.success) {
         setVenue(result.data);
-        
-        // Fetch venue images
-        const imagesResult = await venueService.getVenueImages(id);
-        if (imagesResult.success && Array.isArray(imagesResult.data)) {
+
+        const [imagesResult, reviewsResult] = await Promise.all([
+          venueService.getVenueImages(id),
+          venueService.getVenueReviews(id),
+        ]);
+
+        if (imagesResult.success && Array.isArray(imagesResult.data) && imagesResult.data.length > 0) {
           setVenueImages(imagesResult.data);
-        } else {
-          // Fallback to venue.image_url if it exists
-          if (result.data.image_url) {
-            setVenueImages([{ image_url: result.data.image_url }]);
-          }
+        } else if (result.data.image_url) {
+          setVenueImages([{ image_url: result.data.image_url }]);
+        }
+
+        if (reviewsResult.success && Array.isArray(reviewsResult.data)) {
+          setReviews(reviewsResult.data);
         }
       } else {
         toast.error(result.message || 'Failed to load venue');
@@ -58,7 +63,7 @@ const VenueDetailsPage = () => {
   const fetchAvailableSlots = async () => {
     try {
       setSlotsLoading(true);
-      setSelectedSlot(null); // Clear selected slot when date changes
+      setSelectedSlot(null);
       const result = await bookingService.getAvailableSlots(id, { date: selectedDate });
       if (result.success) {
         setAvailableSlots(result.data || []);
@@ -103,6 +108,22 @@ const VenueDetailsPage = () => {
     setCurrentImageIndex(index);
   };
 
+  const parseAmenities = (amenities) => {
+    if (!amenities) return [];
+    let parsed = amenities;
+    if (typeof amenities === 'string') {
+      try {
+        parsed = JSON.parse(amenities);
+      } catch {
+        return [];
+      }
+    }
+    if (Array.isArray(parsed)) return parsed;
+    return Object.entries(parsed)
+      .filter(([, value]) => value === true)
+      .map(([key]) => key.replace(/_/g, ' '));
+  };
+
   if (loading) {
     return (
       <div className="text-center py-5">
@@ -120,6 +141,8 @@ const VenueDetailsPage = () => {
       </div>
     );
   }
+
+  const amenityList = parseAmenities(venue.amenities);
 
   return (
     <div className="venue-details-page">
@@ -143,26 +166,24 @@ const VenueDetailsPage = () => {
               e.target.src = 'https://via.placeholder.com/800x400';
             }}
           />
-          
-          {/* Image Navigation - only show if multiple images */}
+
           {venueImages.length > 1 && (
             <>
-              <button 
-                className="carousel-nav-btn prev" 
+              <button
+                className="carousel-nav-btn prev"
                 onClick={prevImage}
                 title="Previous image"
               >
                 ❮
               </button>
-              <button 
-                className="carousel-nav-btn next" 
+              <button
+                className="carousel-nav-btn next"
                 onClick={nextImage}
                 title="Next image"
               >
                 ❯
               </button>
-              
-              {/* Image Indicators */}
+
               <div className="image-indicators" style={{ position: 'absolute', bottom: '10px', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: '6px', zIndex: 10 }}>
                 {venueImages.map((_, idx) => (
                   <button
@@ -181,8 +202,7 @@ const VenueDetailsPage = () => {
                   ></button>
                 ))}
               </div>
-              
-              {/* Image Counter */}
+
               <div className="image-counter" style={{ position: 'absolute', top: '10px', right: '10px', background: 'rgba(0, 0, 0, 0.6)', color: 'white', padding: '4px 10px', borderRadius: '20px', fontSize: '0.75rem', zIndex: 10 }}>
                 {currentImageIndex + 1} / {venueImages.length}
               </div>
@@ -194,7 +214,9 @@ const VenueDetailsPage = () => {
           <h2>{venue.name}</h2>
           <div className="info-item">
             <span className="info-label">Location:</span>
-            <span className="info-value">{venue.city}, {venue.state}</span>
+            <span className="info-value">
+              {venue.city}{venue.state ? `, ${venue.state}` : ''}
+            </span>
           </div>
           <div className="info-item">
             <span className="info-label">Address:</span>
@@ -206,14 +228,36 @@ const VenueDetailsPage = () => {
           </div>
           <div className="info-item">
             <span className="info-label">Sport:</span>
-            <span className="info-value">{venue.sport_category_name || 'Sports'}</span>
+            <span className="info-value">{venue.sport_name || venue.sport_category_name || 'Sports'}</span>
           </div>
+          {venue.vendor_name && (
+            <div className="info-item">
+              <span className="info-label">Hosted by:</span>
+              <span className="info-value">
+                {venue.vendor_name} {venue.vendor_last_name || ''}
+                {venue.vendor_phone ? ` • ${venue.vendor_phone}` : ''}
+              </span>
+            </div>
+          )}
           <div className="info-item">
             <span className="info-label">Description:</span>
-            <span className="info-value">{venue.description}</span>
+            <span className="info-value">{venue.description || 'Well-maintained sports facility ready for booking.'}</span>
           </div>
 
-          <div className="mb-3">
+          {amenityList.length > 0 && (
+            <div className="info-item">
+              <span className="info-label">Amenities:</span>
+              <div className="amenities-container mt-1" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {amenityList.map((amenity, idx) => (
+                  <span key={idx} className="amenity-tag" style={{ textTransform: 'capitalize' }}>
+                    {amenity}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mb-3 mt-3">
             <label htmlFor="bookingDate" className="form-label">Select Date</label>
             <input
               type="date"
@@ -221,7 +265,7 @@ const VenueDetailsPage = () => {
               className="form-control"
               value={selectedDate}
               onChange={handleDateChange}
-              min={new Date().toISOString().split('T')[0]} // Only allow future dates
+              min={new Date().toISOString().split('T')[0]}
             />
           </div>
 
@@ -251,6 +295,23 @@ const VenueDetailsPage = () => {
           >
             Book Now
           </button>
+
+          {reviews.length > 0 && (
+            <div className="mt-5">
+              <h4>Reviews ({reviews.length})</h4>
+              <div className="d-flex flex-column gap-2 mt-2">
+                {reviews.map((rev) => (
+                  <div key={rev.id} className="card p-3">
+                    <div className="d-flex justify-content-between align-items-center">
+                      <strong>{rev.first_name} {rev.last_name || ''}</strong>
+                      <span>{'⭐'.repeat(rev.rating)} ({rev.rating}/5)</span>
+                    </div>
+                    {rev.comment && <p className="mb-0 mt-1 text-muted">{rev.comment}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

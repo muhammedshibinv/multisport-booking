@@ -23,6 +23,29 @@ const HomePage = () => {
   const [imageCarousel, setImageCarousel] = useState({}); // Track current image index for each venue
   const searchDebounceTimer = useRef(null);
 
+  const getCategoryIcon = (name = '') => {
+    const n = name.toLowerCase();
+    if (n.includes('badminton')) return '🏸';
+    if (n.includes('cricket')) return '🏏';
+    if (n.includes('football')) return '⚽';
+    if (n.includes('swim')) return '🏊';
+    if (n.includes('table tennis')) return '🏓';
+    if (n.includes('tennis')) return '🎾';
+    return '🏅';
+  };
+
+  const getParsedAmenities = (amenities) => {
+    if (!amenities) return {};
+    if (typeof amenities === 'string') {
+      try {
+        return JSON.parse(amenities);
+      } catch {
+        return {};
+      }
+    }
+    return amenities;
+  };
+
   // Fetch initial data on mount
   useEffect(() => {
     fetchInitialData();
@@ -435,7 +458,7 @@ const HomePage = () => {
                   }`}
                   onClick={() => handleCategoryToggle(category.id)}
                 >
-                  <span className="category-icon">⚽</span>
+                  <span className="category-icon">{getCategoryIcon(category.name)}</span>
                   <span className="category-name">{category.name}</span>
                 </button>
               ))}
@@ -572,18 +595,19 @@ const HomePage = () => {
                     </div>
 
                     {/* Amenities */}
-                    {venue.amenities && Object.keys(venue.amenities).length > 0 && (
-                      <div className="amenities-container">
-                        {Object.entries(venue.amenities)
-                          .filter(([key, value]) => value === true)
-                          .slice(0, 3)
-                          .map(([key], idx) => (
+                    {(() => {
+                      const amenitiesObj = getParsedAmenities(venue.amenities);
+                      const activeAmenities = Object.entries(amenitiesObj).filter(([, value]) => value === true);
+                      return activeAmenities.length > 0 ? (
+                        <div className="amenities-container">
+                          {activeAmenities.slice(0, 3).map(([key], idx) => (
                             <span key={idx} className="amenity-tag">
                               {key.replace(/_/g, ' ')}
                             </span>
                           ))}
-                      </div>
-                    )}
+                        </div>
+                      ) : null;
+                    })()}
 
                     {/* Action Buttons */}
                     <div className="venue-card-actions">

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import './user.css'; // Assuming you'll create this for user-specific styles
+import './user.css';
 
 const VenueCard = ({ venue }) => {
   const navigate = useNavigate();
@@ -9,17 +9,29 @@ const VenueCard = ({ venue }) => {
     navigate(`/venue-details/${venue.id}`);
   };
 
+  const primaryImage =
+    venue.images?.[0]?.image_url ||
+    venue.image_url ||
+    'https://via.placeholder.com/400x200?text=No+Image';
+
   return (
     <div className="venue-card card mb-3">
       <img
-        src={venue.image_url || 'https://via.placeholder.com/400x200'}
+        src={primaryImage}
         className="card-img-top"
         alt={venue.name}
+        onError={(e) => {
+          e.target.src = 'https://via.placeholder.com/400x200?text=No+Image';
+        }}
       />
       <div className="card-body">
         <h5 className="card-title">{venue.name}</h5>
-        <p className="card-text text-muted">{venue.city}, {venue.state}</p>
-        <p className="card-text"><strong>Price:</strong> ₹{venue.price_per_hour} / hour</p>
+        <p className="card-text text-muted">
+          {venue.city}{venue.state ? `, ${venue.state}` : ''}
+        </p>
+        <p className="card-text">
+          <strong>Price:</strong> ₹{venue.price_per_hour} / hour
+        </p>
         <button onClick={handleViewDetails} className="btn btn-primary btn-sm">
           View Details
         </button>
